@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE committee\n        SET foreground_color = $2,\n            background_color = $3,\n            highlight_color = $4\n        WHERE id = $1\n        RETURNING committee.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "committee",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f7c2c973880c1e48b0f28fec1c61210190ad657c74beb1ef09052967d5f7aac6"
+}

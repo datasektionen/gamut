@@ -1,0 +1,136 @@
+services:
+  gamut:
+    build:
+      dockerfile: Dockerfile.dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: Europe/Stockholm
+      DATABASE_URL: postgresql://gamut:gamut@db:5432/gamut
+      HIVE_URL: http://nyckeln:7004/api/v1
+      HIVE_SECRET: secret
+      SECRET_KEY: secret
+      OIDC_ISSUER_URL: http://localhost:7003
+      OIDC_CLIENT_ID: client-id
+      OIDC_CLIENT_SECRET: client-secret
+      DARKMODE_URL: no
+      APP_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      SSO_URL: http://nyckeln:7003
+      OIDC_PROVIDER: http://localhost:7003
+      OIDC_REDIRECT_URL: http://localhost:8080/auth/callback
+      RUST_LOG: info
+      SQLX_OFFLINE: true
+      PORT: 8080
+    configs:
+        - source: nginx.conf
+          target: /etc/nginx/nginx.conf
+
+    develop:
+      watch:
+        - path: ./src
+          action: rebuild
+        - path: ./templates
+          action: rebuild
+        - path: ./locales
+          action: rebuild
+        - path: ./migrations
+          action: rebuild
+        - path: ./Cargo.*
+          action: rebuild
+        - path: ./static
+          action: sync
+          target: /gamut/static
+        - path: ./splash.txt
+          action: sync+restart
+          target: /gamut/splash.txt
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:latest
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - gamut-db-data:/data/db
+    environment:
+      POSTGRES_USER: gamut
+      POSTGRES_PASSWORD: gamut
+      POSTGRES_DB: gamut
+      PG_DATA: /data/db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gamut"]
+      interval: 2s
+      timeout: 2s
+      retries: 3
+  nyckeln:
+    image: ghcr.io/datasektionen/nyckeln-under-dorrmattan
+    configs:
+      - source: nyckeln.yaml
+        target: /config.yaml
+    ports:
+      - 7003:7003
+      - 7004:7004
+
+configs:
+  nginx.conf:
+    content: |
+      events {}
+
+      http {
+        server {
+          listen 7003;
+
+          location / {
+            proxy_pass http://nyckeln:7003;
+          }
+        }
+      }
+
+  nyckeln.yaml:
+    content: |
+      clients:
+        - id: "client-id"
+          secret: "client-secret"
+          redirect_uris:
+            - http://localhost:8080/auth/callback
+
+      users:
+        - ug_kth_id: some-id
+          kth_id: turetek
+          email: turetek@kth.se
+          first_name: Ture
+          family_name: Teknolog
+          picture: https://thskth.se/wp-content/uploads/2023/06/ths-logo-bla-01-300x294-1.png
+          thumbnail: https://thskth.se/wp-content/uploads/2019/12/ths-logo-svart-01.png
+        - ug_kth_id: some-id-2
+          kth_id: marmas
+          email: marmas@kth.se
+          first_name: Markus
+          family_name: Maskinare
+          picture: https://thskth.se/wp-content/uploads/2023/06/ths-logo-bla-01-300x294-1.png
+          thumbnail: https://thskth.se/wp-content/uploads/2019/12/ths-logo-svart-01.png
+
+      hive:
+        tokens:
+        groups:
+          - name: Systemansvarig
+            id: d-sys
+            domain: example.com
+            members:
+              - turetek
+            tags:
+              - id: post-manager
+            permissions:
+              - id: admin
+                scope: null
+          - name: Testgrupp
+            id: test
+            domain: ddagen.se
+            members:
+              - turetek
+              - marmas
+            tags:
+              - id: post-manager
+
+volumes:
+  gamut-db-data:

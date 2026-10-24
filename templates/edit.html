@@ -1,0 +1,140 @@
+<div>
+    <h5>{{ card.name }}</h5>
+    <div>Edit graphical profile for {{ card.name }}</div>
+    <form action="/api/save/{{ card.name }}" method="POST">
+        <fieldset>
+            <legend>Palette</legend>
+            <nav class="vertical">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        width: 100%;
+                    "
+                >
+                    <div>
+                        <button>
+                            <i>palette</i><span>Primary Color</span>
+                        </button>
+                        <input
+                            id="foreground_color"
+                            name="primary-color"
+                            type="color"
+                            aria-hidden="true"
+                            value="{{ card.foreground_color }}"
+                        />
+                    </div>
+                    <div
+                        id="primary_circle"
+                        class="circle"
+                        style="
+                            height: 2.5rem;
+                            aspect-ratio: 1;
+                            background-color: {{ card.foreground_color }};
+                        "
+                    ></div>
+                </div>
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        width: 100%;
+                    "
+                >
+                    <div>
+                        <button>
+                            <i>palette</i><span>Secondary Color</span>
+                        </button>
+                        <input
+                            id="foreground_color"
+                            name="secondary-color"
+                            type="color"
+                            aria-hidden="true"
+                            value="{{ card.foreground_color }}"
+                        />
+                    </div>
+                    <div
+                        id="secondary_circle"
+                        class="circle"
+                        style="
+                            height: 2.5rem;
+                            aspect-ratio: 1;
+                            background-color: {{ card.foreground_color }};
+                        "
+                    ></div>
+                </div>
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        width: 100%;
+                    "
+                >
+                    <div>
+                        <button>
+                            <i>palette</i><span>Highlight Color</span>
+                        </button>
+                        <input
+                            id="highlight_color"
+                            name="highlight-color"
+                            type="color"
+                            aria-hidden="true"
+                            value="{{ card.highlight_color }}"
+                        />
+                    </div>
+                    <div
+                        id="highlight_circle"
+                        class="circle"
+                        style="
+                            height: 2.5rem;
+                            aspect-ratio: 1;
+                            background-color: {{ card.highlight_color }};
+                        "
+                    ></div>
+                </div>
+            </nav>
+        </fieldset>
+        <fieldset>
+            <legend>Icon</legend>
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    width: 100%;
+                "
+            >
+                <div>
+                    <button><i>attach_file</i><span>Icon</span></button>
+                    <input
+                        id="icon_input"
+                        name="icon"
+                        type="file"
+                        accept="image/svg+xml"
+                        aria-hidden="true"
+                    />
+                </div>
+                <div
+                    style="
+                        display: flex;
+                        place-content: center;
+                        height: 2.5rem;
+                        aspect-ratio: 1;
+                        background-color: transparent;
+                    "
+                >
+                    <img id="icon_preview" src="/api/{{card.name}}/icon" />
+                </div>
+            </div>
+        </fieldset>
+    </form>
+    <nav class="right-align no-space">
+        <button class="transparent link" data-ui="#dialog-modal">Cancel</button>
+        <button type="submit" class="transparent link" data-ui="#dialog-modal">
+            Save
+        </button>
+    </nav>
+</div>
