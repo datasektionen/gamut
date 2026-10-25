@@ -6,6 +6,7 @@
 	<link rel="stylesheet" href="/static/beer.min.css">
 	<link rel="stylesheet" href="/static/style.css">
 	<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+	<script src="/static/htmx.min.js"></script>
 	<script type="module" src="/static/beer.min.js"></script>
 	<script type="module" src="/static/material-dynamic-colors.min.js"></script>
 	<script defer src="/static/main.js"></script>
@@ -38,35 +39,8 @@
     <main>
         <div style="display: flex; gap: 1rem; flex-wrap: wrap;" class="max">
         {% for c in cards %}
-        <article class="card" style="margin-top: 0; min-width: 20rem;">
-            <div class="row">
-                <div class="svg-container" style="aspect-ratio: 1; height: 5rem;">
-                    {{c.svg_icon | safe}}
-                </div>
-                <div class="max">
-                    <h5 style="max-width: 15ch;">{{c.name}}</h5>
-                </div>
-            </div>
-            <nav class="vertical max">
-                <div class="max colorBox">
-                    <div class="padding colors" style="background-color: {{c.foreground_color}}; color: constrast-color({{c.foreground_color}})">
-                        <p>Primary Color</p>
-                        <p>{{c.foreground_color}}</p>
-                    </div>
-                    <div class="padding colors" style="background-color: {{c.background_color}}; color: constrast-color({{c.background_color}})">
-                        <p>Secondary Color</p>
-                        <p>{{c.background_color}}</p>
-                    </div>
-                    <div class="padding colors" style="background-color: {{c.highlight_color}}; color: constrast-color({{c.highlight_color}})">
-                        <p>Highlight Color</p>
-                        <p>{{c.highlight_color}}</p>
-                    </div>
-                </div >
-                <div data-ui="#dialog-modal" class="max" style="display: flex; justify-content: end; width: 100%;">
-                   <button><i>brush</i><span>Edit</span></button>
-                </div>
-            </nav>
-        </article>
+            {% let card = c %}
+            {% include "card.html" %}
         {% endfor %}
         </div>
     </main>

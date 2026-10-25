@@ -5,6 +5,7 @@ mod db;
 mod hive;
 mod oidc;
 
+use actix_multipart::form::{MultipartForm, tempfile::TempFile, text::Text};
 use actix_session::{SessionMiddleware, storage::CookieSessionStore};
 use actix_web::{
     App, HttpResponse, HttpServer,
@@ -14,10 +15,11 @@ use actix_web::{
 };
 use actix_web_httpauth::extractors::bearer;
 use askama::Template;
+use futures::{StreamExt, TryStreamExt};
 use jsonwebtoken::{DecodingKey, EncodingKey};
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPoolOptions;
-use tracing::{debug, error};
+use tracing::{debug, error, info};
 use tracing_actix_web::TracingLogger;
 use tracing_subscriber::EnvFilter;
 
@@ -40,6 +42,63 @@ pub struct CommitteeQuery {
 enum CommitteeResponse {
     Single(db::Committee),
     Array(Vec<db::Committee>),
+}
+
+#[derive(Debug, MultipartForm)]
+struct NewCommitteeForm {
+    pub name: Text<String>,
+    #[multipart(rename = "foreground-color")]
+    pub foreground_color: Text<String>,
+    #[multipart(rename = "background-color")]
+    pub background_color: Text<String>,
+    #[multipart(rename = "highlight-color")]
+    pub highlight_color: Text<String>,
+    #[multipart(rename = "icon")]
+    pub svg_file: TempFile,
+}
+
+#[actix_web::post("/committee/new")]
+async fn new_committee(
+    MultipartForm(form): MultipartForm<NewCommitteeForm>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let name = form.name.into_inner();
+    let palette = db::CommitteePalette {
+        foreground_color: form.foreground_color.into_inner().trim().to_uppercase(),
+        background_color: form.background_color.into_inner().trim().to_uppercase(),
+        highlight_color: form.highlight_color.into_inner().trim().to_uppercase(),
+    };
+
+    let file_name = form.svg_file.file_name.unwrap_or_default();
+    let content_type = form.svg_file.content_type.map(|mime| mime.to_string());
+
+    if !file_name.ends_with(".svg")
+        && (content_type.as_deref() != Some("image/svg+xml")
+            || content_type.as_deref() != Some("image/svg"))
+    {
+        return Ok(HttpResponse::BadRequest().body("Uploaded file must be an SVG."));
+    }
+
+    let svg_bytes = std::fs::read(form.svg_file.file.path())?;
+    let svg_content = String::from_utf8_lossy(&svg_bytes);
+
+    info!("Received form for: {}", name);
+    info!(
+        "Colors: {}, {}, {}",
+        palette.foreground_color, palette.background_color, palette.highlight_color
+    );
+    info!("File size: {} bytes", form.svg_file.size);
+
+    let id = db::create_committee(db.as_ref(), &name, palette, &svg_content)
+        .await
+        .map_err(|e| {
+            error!("Database error: {:?}", e);
+            actix_web::error::ErrorInternalServerError("Database error")
+        })?;
+
+    info!("Created committee '{}' with id {}", name, id);
+
+    Ok(HttpResponse::Ok().body("Form received successfully!"))
 }
 
 #[actix_web::get("/committee/name")]
@@ -145,9 +204,7 @@ async fn index(
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::default())
-        .init();
+    tracing_subscriber::fmt().init();
 
     let port = env::var("PORT")
         .expect("PORT to exist")
@@ -201,12 +258,11 @@ async fn main() -> std::io::Result<()> {
             .app_data(hive.clone())
             .wrap(TracingLogger::default())
             .service(scope("auth").service(auth::callback))
-            .service(scope("/api").service(committee))
+            .service(scope("/api").service(committee).service(new_committee))
             // .wrap(AuthMiddleware::new(
             //     oidc_client.clone(),
             //     encoding_key.clone(),
             // ))
-            .wrap(middleware::Compress::default())
             .service(index)
             .service(actix_files::Files::new("/static", "./static"))
     })

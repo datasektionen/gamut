@@ -1,0 +1,30 @@
+<article class="card" style="margin-top: 0; min-width: 20rem;">
+    <div class="row">
+        <div class="svg-container" style="aspect-ratio: 1; height: 5rem;">
+            {{card.svg_icon | safe}}
+        </div>
+        <div class="max">
+            <h5 style="max-width: 15ch;">{{card.name}}</h5>
+        </div>
+    </div>
+    <nav class="vertical max">
+        <div class="max colorBox">
+            <div class="padding colors" style="background-color: {{card.foreground_color}}; color: constrast-color({{card.foreground_color}})">
+                <p>Primary Color</p>
+                <p>{{card.foreground_color}}</p>
+            </div>
+            <div class="padding colors" style="background-color: {{card.background_color}}; color: constrast-color({{card.background_color}})">
+                <p>Secondary Color</p>
+                <p>{{card.background_color}}</p>
+            </div>
+            <div class="padding colors" style="background-color: {{card.highlight_color}}; color: constrast-color({{card.highlight_color}})">
+                <p>Highlight Color</p>
+                <p>{{card.highlight_color}}</p>
+            </div>
+        </div >
+        <div data-ui="#dialog-modal" class="max" style="display: flex; justify-content: space-between; width: 100%;">
+            <button class="transparent circle tertiary-border tertiary-text"><i>delete</i></button>
+           <button><i>brush</i><span>Edit</span></button>
+        </div>
+    </nav>
+</article>

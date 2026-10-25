@@ -1,9 +1,9 @@
-secondary_color.addEventListener("input", function () {
-  secondary_circle.style.backgroundColor = secondary_color.value;
+foreground_color.addEventListener("input", function () {
+  foreground_circle.style.backgroundColor = foreground_color.value;
 });
 
-primary_color.addEventListener("input", function () {
-  primary_circle.style.backgroundColor = primary_color.value;
+background_color.addEventListener("input", function () {
+  background_circle.style.backgroundColor = background_color.value;
 });
 
 highlight_color.addEventListener("input", function () {
@@ -14,12 +14,12 @@ icon_input.addEventListener("input", function () {
   icon_preview.src = icon_input.files[0] ? URL.createObjectURL(icon_input.files[0]) : "";
 });
 
-new_secondary_color.addEventListener("input", function () {
-  new_secondary_circle.style.backgroundColor = new_secondary_color.value;
+new_background_color.addEventListener("input", function () {
+  new_background_circle.style.backgroundColor = background_color.value;
 });
 
-new_primary_color.addEventListener("input", function () {
-  new_primary_circle.style.backgroundColor = new_primary_color.value;
+new_foreground_color.addEventListener("input", function () {
+  new_foreground_circle.style.backgroundColor = new_foreground_color.value;
 });
 
 highlight_color.addEventListener("input", function () {

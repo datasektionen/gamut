@@ -1,11 +1,12 @@
 <div>
     <h5>Add new committee</h5>
-    <form action="/api/committee/new" method="POST">
+    <form action="/api/committee/new" method="POST" enctype="multipart/form-data">
         <fieldset>
             <legend>Info</legend>
             <div class="field label border">
                 <input
                     type="text"
+                    name="name"
                     aria-hidden="true"
                     placeholder=" "
                     required
@@ -30,14 +31,14 @@
                         </button>
                         <input
                             id="new_foreground_color"
-                            name="primary-color"
+                            name="foreground-color"
                             type="color"
                             aria-hidden="true"
                             required
                         />
                     </div>
                     <div
-                        id="new_primary_circle"
+                        id="new_foregound_circle"
                         class="circle"
                         style="
                             height: 2.5rem;
@@ -60,14 +61,14 @@
                         </button>
                         <input
                             id="new_background_color"
-                            name="secondary-color"
+                            name="background-color"
                             type="color"
                             aria-hidden="true"
                             required
                         />
                     </div>
                     <div
-                        id="new_secondary_circle"
+                        id="new_background_circle"
                         class="circle"
                         style="
                             height: 2.5rem;
@@ -124,7 +125,6 @@
                         id="new_icon_input"
                         name="icon"
                         type="file"
-                        accept="image/svg+xml"
                         aria-hidden="true"
                         required
                     />
@@ -142,17 +142,17 @@
                 </div>
             </div>
         </fieldset>
+        <nav class="right-align no-space">
+            <button class="transparent link" data-ui="#new-dialog-modal" type="button">
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="transparent link"
+                data-ui="#new-dialog-modal"
+            >
+                Save
+            </button>
+        </nav>
     </form>
-    <nav class="right-align no-space">
-        <button class="transparent link" data-ui="#new-dialog-modal">
-            Cancel
-        </button>
-        <button
-            type="submit"
-            class="transparent link"
-            data-ui="#new-dialog-modal"
-        >
-            Save
-        </button>
-    </nav>
 </div>

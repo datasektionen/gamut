@@ -1,4 +1,4 @@
-CREATE DOMAIN color AS CHAR(7) CHECK (VALUE ~ '^#[0-9a-f]{6}$');
+CREATE DOMAIN color AS CHAR(7) CHECK (VALUE ~ '^#[0-9A-F]{6}$');
 
 CREATE TABLE committee (
     id                UUID        NOT NULL    DEFAULT gen_random_uuid(),

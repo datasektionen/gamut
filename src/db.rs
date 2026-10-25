@@ -17,14 +17,23 @@ impl Db {
     }
 }
 
-pub async fn create_committee(db: &Db, name: &str) -> Result<Uuid, sqlx::Error> {
+pub async fn create_committee(
+    db: &Db,
+    name: &str,
+    palette: CommitteePalette,
+    svg_icon: &str,
+) -> Result<Uuid, sqlx::Error> {
     let id = sqlx::query_scalar!(
         r"
-        INSERT INTO committee (name)
-        VALUES ($1)
+        INSERT INTO committee (name, foreground_color, background_color, highlight_color, svg_icon)
+        VALUES ($1, $2, $3, $4, $5)
         RETURNING id
         ",
-        name
+        name,
+        palette.foreground_color,
+        palette.background_color,
+        palette.highlight_color,
+        svg_icon
     )
     .fetch_one(db.pool())
     .await?;
@@ -33,9 +42,9 @@ pub async fn create_committee(db: &Db, name: &str) -> Result<Uuid, sqlx::Error> 
 }
 
 pub struct CommitteePalette {
-    pub foreground_color: Option<String>,
-    pub background_color: Option<String>,
-    pub highlight_color: Option<String>,
+    pub foreground_color: String,
+    pub background_color: String,
+    pub highlight_color: String,
 }
 
 pub async fn update_committee_palette(
