@@ -41,6 +41,21 @@ pub async fn create_committee(
     Ok(id)
 }
 
+pub async fn delete_committee(db: &Db, id: Uuid) -> Result<Uuid, sqlx::Error> {
+    let id = sqlx::query_scalar!(
+        r"
+        DELETE FROM committee
+        WHERE id = $1
+        RETURNING id
+        ",
+        id
+    )
+    .fetch_one(db.pool())
+    .await?;
+
+    Ok(id)
+}
+
 pub struct CommitteePalette {
     pub foreground_color: String,
     pub background_color: String,
@@ -82,6 +97,37 @@ pub async fn update_committee_icon(db: &Db, id: Uuid, svg: String) -> Result<Uui
         ",
         id,
         svg
+    )
+    .fetch_one(db.pool())
+    .await?;
+
+    Ok(id)
+}
+
+pub async fn update_committee(
+    db: &Db,
+    id: Uuid,
+    name: &str,
+    palette: CommitteePalette,
+    svg_icon: &str,
+) -> Result<Uuid, sqlx::Error> {
+    let id = sqlx::query_scalar!(
+        r"
+        UPDATE committee
+        SET name = $2,
+            foreground_color = $3,
+            background_color = $4,
+            highlight_color = $5,
+            svg_icon = $6
+        WHERE id = $1
+        RETURNING committee.id
+        ",
+        id,
+        name,
+        palette.foreground_color,
+        palette.background_color,
+        palette.highlight_color,
+        svg_icon,
     )
     .fetch_one(db.pool())
     .await?;

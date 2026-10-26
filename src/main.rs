@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPoolOptions;
 use tracing::{debug, error, info};
 use tracing_actix_web::TracingLogger;
-use tracing_subscriber::EnvFilter;
+use uuid::Uuid;
 
 use crate::{auth::AuthMiddleware, db::Committee, hive::HivePermission, oidc::OIDCClient};
 
@@ -99,6 +99,142 @@ async fn new_committee(
     info!("Created committee '{}' with id {}", name, id);
 
     Ok(HttpResponse::Ok().body("Form received successfully!"))
+}
+
+#[derive(Debug, MultipartForm)]
+struct UpdateCommitteeForm {
+    pub id: Text<String>,
+    pub name: Text<String>,
+    #[multipart(rename = "foreground-color")]
+    pub foreground_color: Text<String>,
+    #[multipart(rename = "background-color")]
+    pub background_color: Text<String>,
+    #[multipart(rename = "highlight-color")]
+    pub highlight_color: Text<String>,
+    #[multipart(rename = "icon")]
+    pub svg_file: Option<TempFile>,
+}
+
+#[actix_web::post("/committee/update")]
+async fn update_committee(
+    MultipartForm(form): MultipartForm<UpdateCommitteeForm>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let id: Uuid = form.id.into_inner().parse().map_err(|e| {
+        error!("Invalid UUID: {:?}", e);
+        actix_web::error::ErrorBadRequest("Invalid committee ID")
+    })?;
+    let name = form.name.into_inner();
+    let palette = db::CommitteePalette {
+        foreground_color: form.foreground_color.into_inner().trim().to_uppercase(),
+        background_color: form.background_color.into_inner().trim().to_uppercase(),
+        highlight_color: form.highlight_color.into_inner().trim().to_uppercase(),
+    };
+
+    let svg_content = if let Some(svg_file) = form.svg_file {
+        let file_name = svg_file.file_name.unwrap_or_default();
+        let content_type = svg_file.content_type.map(|mime| mime.to_string());
+
+        if !file_name.ends_with(".svg")
+            && (content_type.as_deref() != Some("image/svg+xml")
+                || content_type.as_deref() != Some("image/svg"))
+        {
+            return Ok(HttpResponse::BadRequest().body("Uploaded file must be an SVG."));
+        }
+
+        let svg_bytes = std::fs::read(svg_file.file.path())?;
+        String::from_utf8_lossy(&svg_bytes).into_owned()
+    } else {
+        // Keep existing icon
+        let existing = db::get_committee_by_id(db.as_ref(), id)
+            .await
+            .map_err(|e| {
+                error!("Database error: {:?}", e);
+                actix_web::error::ErrorInternalServerError("Database error")
+            })?
+            .ok_or_else(|| actix_web::error::ErrorNotFound("Committee not found"))?;
+        existing.svg_icon
+    };
+
+    info!("Updating committee: {}", id);
+
+    db::update_committee(db.as_ref(), id, &name, palette, &svg_content)
+        .await
+        .map_err(|e| {
+            error!("Database error: {:?}", e);
+            actix_web::error::ErrorInternalServerError("Database error")
+        })?;
+
+    info!("Updated committee: {}", id);
+    Ok(HttpResponse::Ok().body("Committee updated successfully"))
+}
+
+#[derive(Template)]
+#[template(path = "delete.html")]
+struct DeleteTemplate {
+    card_id: String,
+}
+
+#[derive(Template)]
+#[template(path = "edit.html")]
+struct EditTemplate {
+    card: db::Committee,
+}
+
+#[actix_web::post("/committee/edit/confirm")]
+async fn edit_confirm(
+    Query(query): Query<CommitteeEditQuery>,
+    db: web::Data<db::Db>,
+) -> HttpResponse {
+    let committee_data = db::get_committee_by_id(db.as_ref(), query.id)
+        .await
+        .expect("Failed to fetch committee");
+    let template = EditTemplate {
+        card: committee_data.expect("Committee not found"),
+    };
+    HttpResponse::Ok()
+        .content_type("text/html")
+        .body(template.render().unwrap())
+}
+
+#[derive(Debug, Deserialize)]
+struct CommitteeEditQuery {
+    id: Uuid,
+}
+
+#[actix_web::post("/committee/delete/confirm")]
+async fn delete_confirm(Query(query): Query<CommitteeDeleteQuery>) -> HttpResponse {
+    let template = DeleteTemplate {
+        card_id: query.id.to_string(),
+    };
+    HttpResponse::Ok()
+        .content_type("text/html")
+        .body(template.render().unwrap())
+}
+
+#[actix_web::delete("/committee/delete")]
+async fn delete_committee(
+    Query(query): Query<CommitteeDeleteQuery>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let id = query.id;
+    info!("Deleting committee with id {}", id);
+
+    match db::delete_committee(db.as_ref(), id).await {
+        Ok(deleted_id) => {
+            info!("Deleted committee with id {}", deleted_id);
+            Ok(HttpResponse::Ok().body(deleted_id.to_string()))
+        }
+        Err(e) => {
+            error!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct CommitteeDeleteQuery {
+    id: Uuid,
 }
 
 #[actix_web::get("/committee/name")]
@@ -258,7 +394,15 @@ async fn main() -> std::io::Result<()> {
             .app_data(hive.clone())
             .wrap(TracingLogger::default())
             .service(scope("auth").service(auth::callback))
-            .service(scope("/api").service(committee).service(new_committee))
+            .service(
+                scope("/api")
+                    .service(committee)
+                    .service(new_committee)
+                    .service(update_committee)
+                    .service(edit_confirm)
+                    .service(delete_confirm)
+                    .service(delete_committee),
+            )
             // .wrap(AuthMiddleware::new(
             //     oidc_client.clone(),
             //     encoding_key.clone(),
