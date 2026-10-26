@@ -1,6 +1,9 @@
 <div>
     <h5>Add new committee</h5>
-    <form action="/api/committee/new" method="POST" enctype="multipart/form-data">
+    <form
+        hx-post="/api/committee/new"
+        hx-encoding="multipart/form-data"
+        hx-swap="none">
         <fieldset>
             <legend>Info</legend>
             <div class="field label border">
@@ -151,7 +154,7 @@
                 class="transparent link"
                 data-ui="#new-dialog-modal"
             >
-                Save
+                Create
             </button>
         </nav>
     </form>

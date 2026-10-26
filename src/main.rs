@@ -98,7 +98,7 @@ async fn new_committee(
 
     info!("Created committee '{}' with id {}", name, id);
 
-    Ok(HttpResponse::Ok().body("Form received successfully!"))
+    Ok(HttpResponse::Ok().body("Committee created successfully"))
 }
 
 #[derive(Debug, MultipartForm)]
