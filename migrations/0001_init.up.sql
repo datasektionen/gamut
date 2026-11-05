@@ -1,7 +1,7 @@
 CREATE DOMAIN color AS CHAR(7) CHECK (VALUE ~ '^#[0-9A-F]{6}$');
 
 CREATE TABLE committee (
-    id                UUID        NOT NULL    DEFAULT gen_random_uuid(),
+    id                TEXT        NOT NULL,
     name              TEXT        NOT NULL    CHECK (name <> ''),
     foreground_color  color       NOT NULL,
     background_color  color       NOT NULL,

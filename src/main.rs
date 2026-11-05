@@ -21,7 +21,6 @@ use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPoolOptions;
 use tracing::{debug, error, info};
 use tracing_actix_web::TracingLogger;
-use uuid::Uuid;
 
 use crate::{auth::AuthMiddleware, db::Committee, hive::HivePermission, oidc::OIDCClient};
 
@@ -37,6 +36,12 @@ pub struct CommitteeQuery {
     name: Vec<String>,
 }
 
+#[derive(Debug, Deserialize)]
+struct CommitteeByIdQuery {
+    format: Option<QueryFormat>,
+    id: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 enum CommitteeResponse {
@@ -46,6 +51,7 @@ enum CommitteeResponse {
 
 #[derive(Debug, MultipartForm)]
 struct NewCommitteeForm {
+    pub id: Text<String>,
     pub name: Text<String>,
     #[multipart(rename = "foreground-color")]
     pub foreground_color: Text<String>,
@@ -62,6 +68,7 @@ async fn new_committee(
     MultipartForm(form): MultipartForm<NewCommitteeForm>,
     db: web::Data<db::Db>,
 ) -> Result<HttpResponse, actix_web::Error> {
+    let id = form.id.into_inner().trim().to_lowercase();
     let name = form.name.into_inner();
     let palette = db::CommitteePalette {
         foreground_color: form.foreground_color.into_inner().trim().to_uppercase(),
@@ -82,14 +89,14 @@ async fn new_committee(
     let svg_bytes = std::fs::read(form.svg_file.file.path())?;
     let svg_content = String::from_utf8_lossy(&svg_bytes);
 
-    info!("Received form for: {}", name);
+    info!("Received form for: {} (id: {})", name, id);
     info!(
         "Colors: {}, {}, {}",
         palette.foreground_color, palette.background_color, palette.highlight_color
     );
     info!("File size: {} bytes", form.svg_file.size);
 
-    let id = db::create_committee(db.as_ref(), &name, palette, &svg_content)
+    db::create_committee(db.as_ref(), &id, &name, palette, &svg_content)
         .await
         .map_err(|e| {
             error!("Database error: {:?}", e);
@@ -120,10 +127,7 @@ async fn update_committee(
     MultipartForm(form): MultipartForm<UpdateCommitteeForm>,
     db: web::Data<db::Db>,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let id: Uuid = form.id.into_inner().parse().map_err(|e| {
-        error!("Invalid UUID: {:?}", e);
-        actix_web::error::ErrorBadRequest("Invalid committee ID")
-    })?;
+    let id = form.id.into_inner();
     let name = form.name.into_inner();
     let palette = db::CommitteePalette {
         foreground_color: form.foreground_color.into_inner().trim().to_uppercase(),
@@ -146,7 +150,7 @@ async fn update_committee(
         String::from_utf8_lossy(&svg_bytes).into_owned()
     } else {
         // Keep existing icon
-        let existing = db::get_committee_by_id(db.as_ref(), id)
+        let existing = db::get_committee_by_id(db.as_ref(), &id)
             .await
             .map_err(|e| {
                 error!("Database error: {:?}", e);
@@ -158,7 +162,7 @@ async fn update_committee(
 
     info!("Updating committee: {}", id);
 
-    db::update_committee(db.as_ref(), id, &name, palette, &svg_content)
+    db::update_committee(db.as_ref(), &id, &name, palette, &svg_content)
         .await
         .map_err(|e| {
             error!("Database error: {:?}", e);
@@ -186,7 +190,7 @@ async fn edit_confirm(
     Query(query): Query<CommitteeEditQuery>,
     db: web::Data<db::Db>,
 ) -> HttpResponse {
-    let committee_data = db::get_committee_by_id(db.as_ref(), query.id)
+    let committee_data = db::get_committee_by_id(db.as_ref(), &query.id)
         .await
         .expect("Failed to fetch committee");
     let template = EditTemplate {
@@ -199,13 +203,13 @@ async fn edit_confirm(
 
 #[derive(Debug, Deserialize)]
 struct CommitteeEditQuery {
-    id: Uuid,
+    id: String,
 }
 
 #[actix_web::post("/committee/delete/confirm")]
 async fn delete_confirm(Query(query): Query<CommitteeDeleteQuery>) -> HttpResponse {
     let template = DeleteTemplate {
-        card_id: query.id.to_string(),
+        card_id: query.id.clone(),
     };
     HttpResponse::Ok()
         .content_type("text/html")
@@ -220,21 +224,18 @@ async fn delete_committee(
     let id = query.id;
     info!("Deleting committee with id {}", id);
 
-    match db::delete_committee(db.as_ref(), id).await {
-        Ok(deleted_id) => {
-            info!("Deleted committee with id {}", deleted_id);
-            Ok(HttpResponse::Ok().body(deleted_id.to_string()))
-        }
-        Err(e) => {
-            error!("Database error: {:?}", e);
-            Err(actix_web::error::ErrorInternalServerError("Database error"))
-        }
-    }
+    db::delete_committee(db.as_ref(), &id).await.map_err(|e| {
+        error!("Database error: {:?}", e);
+        actix_web::error::ErrorInternalServerError("Database error")
+    })?;
+
+    info!("Deleted committee with id {}", id);
+    Ok(HttpResponse::Ok().body(format!("Deleted committee with id {}", id)))
 }
 
 #[derive(Debug, Deserialize)]
 struct CommitteeDeleteQuery {
-    id: Uuid,
+    id: String,
 }
 
 #[actix_web::get("/committee/name")]
@@ -271,6 +272,48 @@ async fn committee(
             debug!("Array format requested for committee: {:?}", names);
             match db::get_committee_by_name_array(db.as_ref(), names).await {
                 Ok(committees) => Ok(CommitteeResponse::Array(committees)),
+                Err(e) => {
+                    debug!("Database error: {:?}", e);
+                    Err(actix_web::error::ErrorInternalServerError("Database error"))
+                }
+            }
+        }
+    };
+
+    res.map(|r| HttpResponse::Ok().json(r))
+}
+
+#[actix_web::get("/committee/id")]
+async fn committee_by_id(
+    Query(query): Query<CommitteeByIdQuery>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let ids: Vec<String> = query.id.clone();
+
+    let format = query.format.unwrap_or(QueryFormat::Single);
+
+    let res = match format {
+        QueryFormat::Single => {
+            let id = ids.first().ok_or_else(|| {
+                actix_web::error::ErrorBadRequest("Missing committee id for single format")
+            })?;
+            debug!("Single format requested for committee id: {}", id);
+            match db::get_committee_by_id(db.as_ref(), id.as_str()).await {
+                Ok(Some(entry)) => Ok(CommitteeResponse::Single(entry)),
+                Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+                Err(e) => {
+                    debug!("Database error: {:?}", e);
+                    Err(actix_web::error::ErrorInternalServerError("Database error"))
+                }
+            }
+        }
+        QueryFormat::Array => {
+            debug!("Array format requested for committee ids: {:?}", ids);
+            match db::get_committee_by_id_array_strict(db.as_ref(), &ids).await {
+                Ok(committees) => Ok(CommitteeResponse::Array(committees)),
+                Err(sqlx::Error::RowNotFound) => Err(actix_web::error::ErrorNotFound(
+                    "One or more committees not found",
+                )),
                 Err(e) => {
                     debug!("Database error: {:?}", e);
                     Err(actix_web::error::ErrorInternalServerError("Database error"))
@@ -397,6 +440,7 @@ async fn main() -> std::io::Result<()> {
             .service(
                 scope("/api")
                     .service(committee)
+                    .service(committee_by_id)
                     .service(new_committee)
                     .service(update_committee)
                     .service(edit_confirm)

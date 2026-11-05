@@ -17,10 +17,9 @@ jsonwebtoken = { version = "11.1.0", features = ["rust_crypto"] }
 openidconnect = { version = "4.0.1", features = ["timing-resistant-secret-traits"] }
 reqwest = { version = "0.13.5", features = ["json"] }
 serde = { version = "1.0.229", features = ["derive"] }
-sqlx = { version = "0.9.0", features = ["postgres", "runtime-tokio", "uuid"] }
+sqlx = { version = "0.9.0", features = ["postgres", "runtime-tokio", "chrono"] }
 thiserror = "2.0.21"
 tracing = "0.1.44"
 tracing-actix-web = "0.7.25"
 tracing-log = "0.2.0"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-uuid = { version = "1.28.0", features = ["serde"] }

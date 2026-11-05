@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE committee\n        SET name = $2,\n            foreground_color = $3,\n            background_color = $4,\n            highlight_color = $5,\n            svg_icon = $6\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ead4dee4e622bf760658050e3a9ece08679472a05d1cc275acfd4d954abe42b0"
+}
