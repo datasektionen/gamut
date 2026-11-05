@@ -11,42 +11,22 @@ use actix_web::{
     App, HttpResponse, HttpServer,
     cookie::Key,
     middleware,
-    web::{self, Query, scope},
+    web::{self, Json, Query, scope},
 };
 use actix_web_httpauth::extractors::bearer;
 use askama::Template;
 use futures::{StreamExt, TryStreamExt};
 use jsonwebtoken::{DecodingKey, EncodingKey};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sqlx::postgres::PgPoolOptions;
 use tracing::{debug, error, info};
 use tracing_actix_web::TracingLogger;
 
 use crate::{auth::AuthMiddleware, db::Committee, hive::HivePermission, oidc::OIDCClient};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-enum QueryFormat {
-    Single,
-    Array,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CommitteeQuery {
-    format: Option<QueryFormat>,
-    name: Vec<String>,
-}
-
 #[derive(Debug, Deserialize)]
 struct CommitteeByIdQuery {
-    format: Option<QueryFormat>,
-    id: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-enum CommitteeResponse {
-    Single(db::Committee),
-    Array(Vec<db::Committee>),
+    id: String,
 }
 
 #[derive(Debug, MultipartForm)]
@@ -238,91 +218,45 @@ struct CommitteeDeleteQuery {
     id: String,
 }
 
-#[actix_web::get("/committee/name")]
-async fn committee(
-    Query(query): Query<CommitteeQuery>,
+#[actix_web::post("/committee/id")]
+async fn committee_by_id_single(
+    Json(query): Json<CommitteeByIdQuery>,
     db: web::Data<db::Db>,
-    hive: web::Data<hive::HiveClient>,
-    // token: bearer::BearerAuth,
 ) -> Result<HttpResponse, actix_web::Error> {
-    // hive.check_perm(token.token(), "get").await.map_err(|e| {
-    //     error!("Hive permission check failed: {:?}", e);
-    //     actix_web::error::ErrorInternalServerError("Hive permission check failed")
-    // })?;
+    debug!("Fetching committee by id: {}", query.id);
 
-    let names = query.name.as_slice();
-    let format = query.format.unwrap_or(QueryFormat::Single);
-
-    let res = match format {
-        QueryFormat::Single => {
-            let name = names.first().ok_or_else(|| {
-                actix_web::error::ErrorBadRequest("Missing committee name for single format")
-            })?;
-            debug!("Single format requested for committee: {}", &name);
-            match db::get_committee_by_name(db.as_ref(), name).await {
-                Ok(Some(committee)) => Ok(CommitteeResponse::Single(committee)),
-                Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
-                Err(e) => {
-                    debug!("Database error: {:?}", e);
-                    Err(actix_web::error::ErrorInternalServerError("Database error"))
-                }
-            }
+    match db::get_committee_by_id(db.as_ref(), &query.id).await {
+        Ok(Some(entry)) => Ok(HttpResponse::Ok().json(entry)),
+        Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
         }
-        QueryFormat::Array => {
-            debug!("Array format requested for committee: {:?}", names);
-            match db::get_committee_by_name_array(db.as_ref(), names).await {
-                Ok(committees) => Ok(CommitteeResponse::Array(committees)),
-                Err(e) => {
-                    debug!("Database error: {:?}", e);
-                    Err(actix_web::error::ErrorInternalServerError("Database error"))
-                }
-            }
-        }
-    };
-
-    res.map(|r| HttpResponse::Ok().json(r))
+    }
 }
 
-#[actix_web::get("/committee/id")]
-async fn committee_by_id(
-    Query(query): Query<CommitteeByIdQuery>,
+#[derive(Debug, Deserialize)]
+struct CommitteeByIdsQuery {
+    ids: Vec<String>,
+}
+
+#[actix_web::post("/committee/id/batch")]
+async fn committee_by_id_array(
+    Json(query): Json<CommitteeByIdsQuery>,
     db: web::Data<db::Db>,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let ids: Vec<String> = query.id.clone();
+    debug!("Fetching committees by ids: {:?}", query.ids);
 
-    let format = query.format.unwrap_or(QueryFormat::Single);
-
-    let res = match format {
-        QueryFormat::Single => {
-            let id = ids.first().ok_or_else(|| {
-                actix_web::error::ErrorBadRequest("Missing committee id for single format")
-            })?;
-            debug!("Single format requested for committee id: {}", id);
-            match db::get_committee_by_id(db.as_ref(), id.as_str()).await {
-                Ok(Some(entry)) => Ok(CommitteeResponse::Single(entry)),
-                Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
-                Err(e) => {
-                    debug!("Database error: {:?}", e);
-                    Err(actix_web::error::ErrorInternalServerError("Database error"))
-                }
-            }
+    match db::get_committee_by_id_array_strict(db.as_ref(), &query.ids).await {
+        Ok(committees) => Ok(HttpResponse::Ok().json(committees)),
+        Err(sqlx::Error::RowNotFound) => Err(actix_web::error::ErrorNotFound(
+            "One or more committees not found",
+        )),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
         }
-        QueryFormat::Array => {
-            debug!("Array format requested for committee ids: {:?}", ids);
-            match db::get_committee_by_id_array_strict(db.as_ref(), &ids).await {
-                Ok(committees) => Ok(CommitteeResponse::Array(committees)),
-                Err(sqlx::Error::RowNotFound) => Err(actix_web::error::ErrorNotFound(
-                    "One or more committees not found",
-                )),
-                Err(e) => {
-                    debug!("Database error: {:?}", e);
-                    Err(actix_web::error::ErrorInternalServerError("Database error"))
-                }
-            }
-        }
-    };
-
-    res.map(|r| HttpResponse::Ok().json(r))
+    }
 }
 
 struct User {
@@ -439,8 +373,8 @@ async fn main() -> std::io::Result<()> {
             .service(scope("auth").service(auth::callback))
             .service(
                 scope("/api")
-                    .service(committee)
-                    .service(committee_by_id)
+                    .service(committee_by_id_single)
+                    .service(committee_by_id_array)
                     .service(new_committee)
                     .service(update_committee)
                     .service(edit_confirm)
