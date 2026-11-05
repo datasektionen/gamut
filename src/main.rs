@@ -11,7 +11,7 @@ use actix_web::{
     App, HttpResponse, HttpServer,
     cookie::Key,
     middleware,
-    web::{self, Json, Query, scope},
+    web::{self, Json, Path, Query, scope},
 };
 use actix_web_httpauth::extractors::bearer;
 use askama::Template;
@@ -259,6 +259,89 @@ async fn committee_by_id_array(
     }
 }
 
+#[derive(Debug, Deserialize)]
+struct CommitteeIconQuery {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommitteeIconPath {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommitteePalettePath {
+    id: String,
+}
+
+#[actix_web::get("/committee/{id}/icon")]
+async fn committee_icon_get(
+    path: Path<CommitteeIconPath>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    debug!("Fetching icon for committee: {}", path.id);
+
+    match db::get_committee_icon(db.as_ref(), &path.id).await {
+        Ok(Some(svg)) => Ok(HttpResponse::Ok().content_type("image/svg+xml").body(svg)),
+        Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
+        }
+    }
+}
+
+#[actix_web::post("/committee/icon")]
+async fn committee_icon(
+    Json(query): Json<CommitteeIconQuery>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    debug!("Fetching icon for committee: {}", query.id);
+
+    match db::get_committee_icon(db.as_ref(), &query.id).await {
+        Ok(Some(svg)) => Ok(HttpResponse::Ok().content_type("image/svg+xml").body(svg)),
+        Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
+        }
+    }
+}
+
+#[actix_web::get("/committee/{id}/palette")]
+async fn committee_palette_get(
+    path: Path<CommitteePalettePath>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    debug!("Fetching palette for committee: {}", path.id);
+
+    match db::get_committee_palette(db.as_ref(), &path.id).await {
+        Ok(Some(palette)) => Ok(HttpResponse::Ok().json(palette)),
+        Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
+        }
+    }
+}
+
+#[actix_web::post("/committee/palette")]
+async fn committee_palette(
+    Json(query): Json<CommitteeByIdQuery>,
+    db: web::Data<db::Db>,
+) -> Result<HttpResponse, actix_web::Error> {
+    debug!("Fetching palette for committee: {}", query.id);
+
+    match db::get_committee_palette(db.as_ref(), &query.id).await {
+        Ok(Some(palette)) => Ok(HttpResponse::Ok().json(palette)),
+        Ok(None) => Err(actix_web::error::ErrorNotFound("Committee not found")),
+        Err(e) => {
+            debug!("Database error: {:?}", e);
+            Err(actix_web::error::ErrorInternalServerError("Database error"))
+        }
+    }
+}
+
 struct User {
     kth_id: String,
     permissions: Vec<HivePermission>,
@@ -375,6 +458,10 @@ async fn main() -> std::io::Result<()> {
                 scope("/api")
                     .service(committee_by_id_single)
                     .service(committee_by_id_array)
+                    .service(committee_icon_get)
+                    .service(committee_icon)
+                    .service(committee_palette_get)
+                    .service(committee_palette)
                     .service(new_committee)
                     .service(update_committee)
                     .service(edit_confirm)

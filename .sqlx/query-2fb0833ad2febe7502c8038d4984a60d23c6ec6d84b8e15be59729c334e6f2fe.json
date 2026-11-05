@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n               foreground_color,\n               background_color,\n               highlight_color\n        FROM committee\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "foreground_color",
+        "type_info": "Bpchar",
+        "origin": {
+          "Table": {
+            "table": "committee",
+            "name": "foreground_color"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "background_color",
+        "type_info": "Bpchar",
+        "origin": {
+          "Table": {
+            "table": "committee",
+            "name": "background_color"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "highlight_color",
+        "type_info": "Bpchar",
+        "origin": {
+          "Table": {
+            "table": "committee",
+            "name": "highlight_color"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2fb0833ad2febe7502c8038d4984a60d23c6ec6d84b8e15be59729c334e6f2fe"
+}

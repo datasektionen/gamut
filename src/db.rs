@@ -123,6 +123,46 @@ pub async fn get_committee_by_id(db: &Db, id: &str) -> Result<Option<Committee>,
     Ok(committee)
 }
 
+pub async fn get_committee_icon(db: &Db, id: &str) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"
+        SELECT svg_icon
+        FROM committee
+        WHERE id = $1
+        "#,
+        id
+    )
+    .fetch_optional(db.pool())
+    .await
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CommitteePaletteResponse {
+    pub foreground_color: String,
+    pub background_color: String,
+    pub highlight_color: String,
+}
+
+pub async fn get_committee_palette(
+    db: &Db,
+    id: &str,
+) -> Result<Option<CommitteePaletteResponse>, sqlx::Error> {
+    sqlx::query_as!(
+        CommitteePaletteResponse,
+        r#"
+        SELECT
+               foreground_color,
+               background_color,
+               highlight_color
+        FROM committee
+        WHERE id = $1
+        "#,
+        id
+    )
+    .fetch_optional(db.pool())
+    .await
+}
+
 pub async fn get_all_committees(db: &Db) -> Result<Vec<Committee>, sqlx::Error> {
     let committees = sqlx::query_as!(
         Committee,
