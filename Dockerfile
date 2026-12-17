@@ -1,9 +1,9 @@
-ARG RUST_VERSION=1.99
+ARG RUST_VERSION=1.100
 
 ## BUILD
 FROM rust:${RUST_VERSION}-alpine AS build
 
-WORKDIR /atlas
+WORKDIR /gamut
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=./target \
@@ -12,7 +12,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=bind,source=./src,target=./src \
     --mount=type=bind,source=./.sqlx,target=./.sqlx \
     --mount=type=bind,source=./templates,target=./templates \
-    --mount=type=bind,source=./locales,target=./locales \
     --mount=type=bind,source=./migrations,target=./migrations \
     \
     cargo build --locked --release \
@@ -39,6 +38,6 @@ WORKDIR /gamut
 COPY --from=build /gamut/gamut .
 COPY ./static /gamut/static
 
-EXPOSE ${PORT:-8080}
+EXPOSE 8080
 
 ENTRYPOINT [ "./gamut" ]
