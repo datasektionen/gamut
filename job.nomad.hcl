@@ -28,7 +28,7 @@ job "gamut" {
       template {
         data        = <<ENV
 {{ with nomadVar "nomad/jobs/gamut" }}
-DATABASE_URL={{ .database_url }}
+DATABASE_URL=postgresql://gamut:{{ .database_password }}@postgres.dsekt.internal:5432/gamut
 APP_SECRET={{ .app_secret }}
 HIVE_SECRET={{ .hive_api_key }}
 OIDC_CLIENT_SECRET={{ .oidc_secret }}
