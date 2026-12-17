@@ -118,6 +118,7 @@ async fn main() -> std::io::Result<()> {
                     )
                     .service(
                         scope("/web")
+                            .wrap(web::EditPermissionMiddleware)
                             .service(new_form)
                             .service(new_committee)
                             .service(edit_form)

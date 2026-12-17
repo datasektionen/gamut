@@ -5,7 +5,7 @@
     hx-target="#cards"
     hx-swap="beforeend"
     {% else %}
-    hx-post="/web/edit"
+    hx-post="/web/{{ card.id }}/edit"
     hx-target="#card-{{ card.id }}"
     hx-swap="outerHTML"
     {% endif %}
