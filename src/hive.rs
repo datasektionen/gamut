@@ -1,7 +1,14 @@
 use std::env;
 
+use actix_web::{
+    Error,
+    dev::ServiceRequest,
+    error::{ErrorForbidden, ErrorInternalServerError},
+    web,
+};
+use actix_web_httpauth::extractors::bearer::BearerAuth;
 use serde::{Deserialize, Serialize};
-use tracing::{info, info_span};
+use tracing::{error, info, info_span};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HivePermission {
@@ -62,5 +69,33 @@ impl HiveClient {
         let result = response.trim().parse::<bool>()?;
 
         Ok(result)
+    }
+}
+
+/// Permission that API tokens must have to access the token-protected API.
+pub const API_PERMISSION: &str = "read";
+
+/// Validator for `HttpAuthentication` that checks a bearer API token against
+/// hive, which provisions the API tokens.
+pub async fn validate_api_token(
+    req: ServiceRequest,
+    auth: BearerAuth,
+) -> Result<ServiceRequest, (Error, ServiceRequest)> {
+    let hive = req
+        .app_data::<web::Data<HiveClient>>()
+        .expect("Expected HiveClient to be registered as app data");
+
+    match hive.check_perm(auth.token(), API_PERMISSION).await {
+        Ok(true) => Ok(req),
+        Ok(false) => Err((
+            ErrorForbidden(format!(
+                "token is missing the `{API_PERMISSION}` permission"
+            )),
+            req,
+        )),
+        Err(e) => {
+            error!("Failed to check token with hive: {e:#}");
+            Err((ErrorInternalServerError("Token check failed"), req))
+        }
     }
 }

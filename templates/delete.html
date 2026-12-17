@@ -1,22 +1,10 @@
-<div id="delete-modal-body">
-    <h5>Delete?</h5>
-    <nav class="right-align no-space">
-        <button
-            class="transparent link"
-            data-ui="#delete-dialog-modal"
-            type="button"
-        >
-            Cancel
-        </button>
-        <button
-            type="submit"
-            class="border tertiary-border tertiary-text"
-            data-ui="#delete-dialog-modal"
-            hx-delete="/api/committee/delete?id={{card_id}}"
-            hx-swap="delete"
-            hx-target="#delete-modal-body"
-        >
-            <i>delete</i><span>Delete</span>
-        </button>
-    </nav>
-</div>
+<form hx-delete="/web/{{ card.id }}" hx-target="#card-{{ card.id }}" hx-swap="delete">
+    <header>
+        <h3>Delete {{ card.name }}?</h3>
+        <p>This cannot be undone.</p>
+    </header>
+    <footer>
+        <button type="button" commandfor="dialog" command="close" class="outline">Cancel</button>
+        <button data-variant="danger">Delete</button>
+    </footer>
+</form>

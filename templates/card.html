@@ -1,58 +1,25 @@
-<article class="card" style="margin-top: 0; min-width: 20rem">
-    <div class="row">
-        <div class="svg-container" style="aspect-ratio: 1; height: 5rem">
-            {{card.svg_icon | safe}}
+<article class="card vstack" id="card-{{ card.id }}">
+    <header class="hstack">
+        <img class="icon large" src="data:image/svg+xml,{{ card.svg_icon|urlencode }}" alt="">
+        <div>
+            <h5>{{ card.name }}</h5>
+            <span class="text-light">{{ card.id }}</span>
         </div>
-        <div class="max">
-            <h5 style="max-width: 15ch">{{card.name}}</h5>
-            <p>{{card.id}}</p>
+    </header>
+    <div class="colors">
+        {% for (_, label, color) in card.colors() %}
+        <div style="background-color: {{ color }}; color: contrast-color({{ color }})">
+            <span>{{ label }}</span>
+            <span>{{ color }}</span>
         </div>
+        {% endfor %}
     </div>
-    <nav class="vertical max">
-        <div class="max colorBox">
-            <div
-                class="padding colors"
-                style="background-color: {{card.foreground_color}}; color: contrast-color({{card.foreground_color}})"
-            >
-                <p>Primary Color</p>
-                <p>{{card.foreground_color}}</p>
-            </div>
-            <div
-                class="padding colors"
-                style="background-color: {{card.background_color}}; color: contrast-color({{card.background_color}})"
-            >
-                <p>Secondary Color</p>
-                <p>{{card.background_color}}</p>
-            </div>
-            <div
-                class="padding colors"
-                style="background-color: {{card.highlight_color}}; color: contrast-color({{card.highlight_color}})"
-            >
-                <p>Highlight Color</p>
-                <p>{{card.highlight_color}}</p>
-            </div>
-        </div>
-        <div
-            class="max"
-            style="display: flex; justify-content: space-between; width: 100%"
-        >
-            <div data-ui="#delete-dialog-modal">
-                <button
-                    class="transparent circle tertiary-border tertiary-text"
-                    hx-post="/api/committee/delete/confirm?id={{card.id}}"
-                    hx-swap-oob="true"
-                    hx-target="#delete-dialog-modal"
-                >
-                    <i>delete</i>
-                </button>
-            </div>
-            <div data-ui="#dialog-modal">
-                <button
-                    hx-post="/api/committee/edit/confirm?id={{card.id}}"
-                    hx-swap-oob="true"
-                    hx-target="#dialog-modal"
-                ><i>brush</i><span>Edit</span></button>
-            </div>
-        </div>
-    </nav>
+    <footer class="hstack justify-between">
+        <button data-variant="secondary" aria-label="Delete {{ card.name }}" hx-get="/web/{{ card.id }}/delete" hx-target="#dialog">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+        <button data-variant="secondary" aria-label="Edit {{ card.name }}" hx-get="/web/{{ card.id }}/edit" hx-target="#dialog">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+        </button>
+    </footer>
 </article>

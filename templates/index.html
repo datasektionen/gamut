@@ -3,62 +3,47 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link rel="stylesheet" href="/static/beer.min.css">
+	<link rel="stylesheet" href="/static/oat.min.css">
 	<link rel="stylesheet" href="/static/style.css">
 	<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-	<script defer src="/static/htmx.min.js"></script>
-	<script type="module" src="/static/beer.min.js"></script>
-	<script type="module" src="/static/material-dynamic-colors.min.js"></script>
-	<script defer src="/static/main.js"></script>
+	<script type="module" src="/static/htmx.min.js"></script>
+	<script type="module" src="/static/oat.min.js"></script>
 	<title>Gamut</title>
 </head>
-<body>
+<body hx-on::response-error="ot.toast(event.detail.xhr.responseText, 'Error', { variant: 'danger' })">
     <header>
       <nav>
           {% if user.is_admin() %}
-          <div data-ui="#new-dialog-modal">
-            <button class="circle transparent">
-              <i>add</i>
+          <div>
+            <button class="outline" aria-label="New committee" hx-get="/web/new" hx-target="#dialog">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus preview-icon"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             </button>
           </div>
           {% else %}
           <div></div>
           {% endif %}
 
-          <div class="max center-align" style="display: flex; place-content: center; gap: 0.5rem;">
-              <div style="display: flex; place-content: center">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></svg>
-              </div>
-            <h5 style="margin: 0;">Gamut</h5>
+          <div class="hstack gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></svg>
+            <h5>Gamut</h5>
           </div>
-        <button class="border transparent">
-            {{user.kth_id}}
-        </button>
+        <figure data-variant="avatar" aria-label="{{ user.kth_id }}">
+            <abbr title="{{ user.kth_id }}">{{ user.kth_id[..2].to_uppercase() }}</abbr>
+        </figure>
       </nav>
     </header>
     <main>
-        <div style="display: flex; gap: 1rem; flex-wrap: wrap;" class="max">
-        {% for c in cards %}
-            {% let card = c %}
+        <div id="cards" class="cardContainer">
+        {% for card in cards %}
             {% include "card.html" %}
         {% endfor %}
         </div>
     </main>
-    <div class="dialog-code">
-        <div class="overlay"> </div>
-        <dialog class="modal" id="dialog-modal">
-        </dialog>
-    </div>
-    <div class="dialog-code">
-        <div class="overlay"> </div>
-        <dialog class="modal" id="delete-dialog-modal">
-        </dialog>
-    </div>
-    <div class="dialog-code">
-        <div class="overlay"> </div>
-        <dialog class="modal" id="new-dialog-modal">
-            {% include "add.html" %}
-        </dialog>
-    </div>
+    <dialog
+        id="dialog"
+        closedby="any"
+        hx-on::after-swap="this.open || this.showModal()"
+        hx-on::after-request="event.detail.successful && this.close()"
+    ></dialog>
 </body>
 </html>

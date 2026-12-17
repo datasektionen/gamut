@@ -1,0 +1,48 @@
+{% let is_new = card.id.is_empty() %}
+<form
+    {% if is_new %}
+    hx-post="/web/new"
+    hx-target="#cards"
+    hx-swap="beforeend"
+    {% else %}
+    hx-post="/web/edit"
+    hx-target="#card-{{ card.id }}"
+    hx-swap="outerHTML"
+    {% endif %}
+    hx-encoding="multipart/form-data"
+>
+    <header>
+        <h3>{% if is_new %}New committee{% else %}Edit {{ card.name }}{% endif %}</h3>
+    </header>
+    <div>
+        <label data-field>
+            ID
+            <input name="id" value="{{ card.id }}" placeholder="chiefs" pattern="[a-z0-9_\-]+" title="a-z, 0-9, - and _" required {% if !is_new %}readonly{% endif %}>
+        </label>
+        <label data-field>
+            Name
+            <input name="name" value="{{ card.name }}" required>
+        </label>
+        {% for (field, label, color) in card.colors() %}
+        <label data-field class="hstack justify-between">
+            {{ label }}
+            <input type="color" name="{{ field }}" value="{{ color }}">
+        </label>
+        {% endfor %}
+        <label data-field class="hstack justify-between">
+            Icon
+            <input
+                type="file"
+                name="icon"
+                accept=".svg,image/svg+xml"
+                onchange="if (this.files[0]) this.nextElementSibling.src = window.URL.createObjectURL(this.files[0])"
+                {% if is_new %}required{% endif %}
+            >
+            <img class="icon" alt="" {% if !is_new %}src="data:image/svg+xml,{{ card.svg_icon|urlencode }}"{% endif %}>
+        </label>
+    </div>
+    <footer>
+        <button type="button" commandfor="dialog" command="close" class="outline">Cancel</button>
+        <button>{% if is_new %}Create{% else %}Save{% endif %}</button>
+    </footer>
+</form>

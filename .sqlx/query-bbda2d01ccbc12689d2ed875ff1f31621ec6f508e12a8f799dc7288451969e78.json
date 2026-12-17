@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n               id,\n               name,\n               foreground_color,\n               background_color,\n               highlight_color,\n               svg_icon\n        FROM committee\n        ",
+  "query": "\n        INSERT INTO committee (id, name, foreground_color, background_color, highlight_color, svg_icon)\n        VALUES ($1, $2, $3, $4, $5, $6)\n        RETURNING *\n        ",
   "describe": {
     "columns": [
       {
@@ -71,7 +71,35 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "color",
+            "kind": {
+              "Domain": "Bpchar"
+            }
+          }
+        },
+        "Text"
+      ]
     },
     "nullable": [
       false,
@@ -82,5 +110,5 @@
       false
     ]
   },
-  "hash": "ee98876efcc45de406a9fb94eeb1ecea8d0bc09de43e12747159d5f350062add"
+  "hash": "bbda2d01ccbc12689d2ed875ff1f31621ec6f508e12a8f799dc7288451969e78"
 }

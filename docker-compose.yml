@@ -18,7 +18,7 @@ services:
       SSO_URL: http://nyckeln:7003
       OIDC_PROVIDER: http://localhost:7003
       OIDC_REDIRECT_URL: http://localhost:8080/auth/callback
-      RUST_LOG: info
+      RUST_LOG: trace
       SQLX_OFFLINE: true
       PORT: 8080
     configs:

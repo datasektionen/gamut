@@ -135,16 +135,11 @@ pub async fn callback(
         ));
     }
 
-    if !claims
-        .additional_claims()
-        .permissions
-        .iter()
-        .any(|perm| perm.id == "gamut-admin")
-    {
-        return Err(AuthError::InsufficientPermissions);
-    }
-
     session.insert("kth-id", claims.subject().to_string())?;
+    session.insert(
+        "permissions",
+        claims.additional_claims().permissions.clone(),
+    )?;
 
     Ok(HttpResponse::TemporaryRedirect()
         .insert_header(("location", "/"))
@@ -208,6 +203,12 @@ where
         let kthid = if let Some(kthid) = session.get::<String>("kth-id").unwrap() {
             kthid
         } else {
+            log::debug!(
+                "AuthMiddleware: no kth-id in session for {} {}, redirecting to OIDC provider",
+                req.method(),
+                req.path()
+            );
+
             let (auth_url, csrf_token, nonce) = self
                 .oidc
                 .client
@@ -219,7 +220,7 @@ where
                 .add_scope(Scope::new(String::from("permissions")))
                 .url();
 
-            let token = LoginContext::new(String::from("karon"), csrf_token, nonce);
+            let token = LoginContext::new(String::from("gamut"), csrf_token, nonce);
             let cookie = token.cookie(&self.encoding_key).unwrap();
 
             let response = HttpResponse::TemporaryRedirect()
